@@ -1,11 +1,11 @@
 import numpy as np
 
 class FakeChip:
-    def __init__(self, chip_id, rng=None):
+    def __init__(self, chip_id, rng=None, v_pi_mean=4.0):
         self.chip_id = chip_id
         self.rng = rng if rng is not None else np.random.default_rng()
 
-        self.v_pi = self.rng.normal(loc=4.0, scale=0.2)
+        self.v_pi = self.rng.normal(loc=v_pi_mean, scale=0.2)
         self.p0= 1e-3
         self.phi = self.rng.uniform(-0.3, 0.3)
         self.noise_level = 0.01 * self.p0
@@ -70,12 +70,11 @@ class FakePowerMeter:
         command = command.strip().upper()
 
         if command == "*IDN?":
-            return "FakeCorp,PM-200,SN0042,1.0"
+            return "FakeCorp, PM_200, SN0042,1.0"
         elif command == "MEAS:POW?":
             if self.rng.random() < self.fail_rate:
                 raise TimeoutError("Power meter did not respond")
             voltage = self.source.applied_voltage()
             power = self.chip.output_power(voltage)
             return f"{power:.6E}"
-        else:
-            raise ValueError(f"Unknown query: {command}")
+                
