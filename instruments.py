@@ -51,4 +51,28 @@ class FakeVoltageSource:
     def applied_voltage(self):
         return self.voltage if self.output_on else 0.0
 
+class FakePowerMeter:
 
+    def __init__(self, source, chip):
+        self.source = source
+        self.chip = chip
+
+    def write(self, command):
+        command = command.strip().upper()
+        if command == "*RST":
+            pass
+        else:
+            raise ValueError(f"Unknown command: {command}")
+
+    def query(self, command):
+        command = command.strip().upper()
+
+        if command == "*IDN?":
+            return "FakeCorp, PM_200, SN0042,1.0"
+        elif command == "MEAS:POW?":
+            voltage = self.source.applied_voltage()
+            power = self.chip.output_power(voltage)
+            return f"{power:.6E}"
+        else:
+            raise ValueError(f"Unkown query: {command}")
+                
