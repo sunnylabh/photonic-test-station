@@ -14,3 +14,41 @@ class FakeChip:
         ideal = self.p0 * np.cos(np.pi * voltage /(2 * self.v_pi) + self.phi) ** 2
         noise = self.rng.normal(0, self.noise_level)
         return ideal + noise 
+
+class FakeVoltageSource:
+    def __init__(self):
+        self.voltage = 0.0
+        self.output_on = False
+
+    def write(self, command):
+        command = command.strip().upper()
+
+        if command == "*RST":
+            self.voltage = 0.0
+            self.output_on = False
+        elif command.startswith("VOLT "):
+            value = command.split()[1]
+            self.voltage = float(value)
+        elif command == "OUTP ON":
+            self.output_on = True
+        elif command == "OUTP OFF":
+            self.output_on = False
+        else:
+            raise ValueError(f"Unknown command: {command}")
+        
+    def query(self, command):
+        command = command.strip().upper()
+
+        if command == "*IDN?":
+            return "FakeCorp, VS-100, SN0001, 1.0"
+        elif command == "VOLT?":
+            return str(self.voltage)
+        elif command == "OUTP?":
+            return "1" if self.output_on else "0"
+        else:
+            raise ValueError(f"Unknown query: {command}")
+
+    def applied_voltage(self):
+        return self.voltage if self.output_on else 0.0
+
+
