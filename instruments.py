@@ -53,9 +53,11 @@ class FakeVoltageSource:
 
 class FakePowerMeter:
 
-    def __init__(self, source, chip):
+    def __init__(self, source, chip, fail_rate=0.0, rng=None):
         self.source = source
         self.chip = chip
+        self.fail_rate = fail_rate
+        self.rng = rng if rng is not None else np.random.default_rng()
 
     def write(self, command):
         command = command.strip().upper()
@@ -68,11 +70,12 @@ class FakePowerMeter:
         command = command.strip().upper()
 
         if command == "*IDN?":
-            return "FakeCorp, PM_200, SN0042,1.0"
+            return "FakeCorp,PM-200,SN0042,1.0"
         elif command == "MEAS:POW?":
+            if self.rng.random() < self.fail_rate:
+                raise TimeoutError("Power meter did not respond")
             voltage = self.source.applied_voltage()
             power = self.chip.output_power(voltage)
             return f"{power:.6E}"
         else:
-            raise ValueError(f"Unkown query: {command}")
-                
+            raise ValueError(f"Unknown query: {command}")
