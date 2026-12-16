@@ -10,18 +10,16 @@ def mzi_model(v, p0, v_pi, phi):
 
 def fit_vpi(voltages, powers, v_pi_guess=4.0):
     """Fit the MZI model to a sweep. Returns a dict of results."""
-    p0_guess = np.max(powers)
-    guess = [p0_guess, v_pi_guess, 0.0]
-
-    lower = [0.0, 1.0, -np.pi / 2]
-    upper = [2 * p0_guess, 10.0, np.pi / 2]
-
-    params, cov = curve_fit(mzi_model, voltages, powers,
-                            p0=guess, bounds=(lower, upper))
-    errors = np.sqrt(np.diag(cov))
-
-    residuals = powers - mzi_model(voltages, *params)
-    rms = np.sqrt(np.mean(residuals ** 2))
+    max_power = np.max(powers)
+    params, covariance = curve_fit(
+        mzi_model,
+        voltages,
+        powers,
+        p0=[max_power, v_pi_guess, 0.0],
+        bounds=([0.0, 1.0, -np.pi / 2], [2 * max_power, 10.0, np.pi / 2]),
+    )
+    errors = np.sqrt(np.diag(covariance))
+    rms = np.sqrt(np.mean((powers - mzi_model(voltages, *params)) ** 2))
 
     return {
         "p0": params[0], "p0_err": errors[0],
